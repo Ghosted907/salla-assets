@@ -942,3 +942,95 @@ oaiq('init', {
     return originalPush.apply(this, arguments);
   };
 })();
+
+/* Lab report button: floating ✅ button that opens the Hasanah lab test report (moved from fadyehabamer/Salla-Assets). */
+(() => {
+  const REPORT_IMAGE = 'https://ghosted907.github.io/salla-assets/sis/pictures/hasanah-lab-report.jpg';
+
+  function jfAddLabReportStyles() {
+    if (document.getElementById('popup-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'popup-styles';
+    style.textContent = `
+      @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+      @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+      @keyframes slideIn { from { opacity: 0; transform: scale(0.8) translateY(-20px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+      @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+      .promo-floating-btn:active { transform: scale(0.95) !important; }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function jfShowLabReport() {
+    if (document.querySelector('.promo-popup-overlay')) return;
+
+    const overlay = document.createElement('div');
+    overlay.className = 'promo-popup-overlay';
+    overlay.style.cssText = 'position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.8); z-index: 9999; display: flex; justify-content: center; align-items: center; animation: fadeIn 0.3s ease-in-out;';
+
+    const popup = document.createElement('div');
+    popup.style.cssText = 'position: relative; max-width: 90%; max-height: 90%; background: white; border-radius: 10px; padding: 20px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3); animation: slideIn 0.3s ease-in-out;';
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.setAttribute('aria-label', 'إغلاق');
+    closeBtn.textContent = '×';
+    closeBtn.style.cssText = 'position: absolute; top: 10px; right: 15px; background: none; border: none; font-size: 24px; cursor: pointer; color: #666; font-weight: bold; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 50%; transition: background-color 0.2s;';
+    closeBtn.addEventListener('mouseenter', () => { closeBtn.style.backgroundColor = '#f0f0f0'; });
+    closeBtn.addEventListener('mouseleave', () => { closeBtn.style.backgroundColor = 'transparent'; });
+
+    const img = document.createElement('img');
+    img.src = REPORT_IMAGE;
+    img.alt = 'تقرير فحص مختبرات حصانة';
+    img.style.cssText = 'max-width: 100%; height: auto; display: block; border-radius: 5px; max-height: 35rem;';
+
+    const escHandler = e => {
+      if (e.key === 'Escape') close();
+    };
+    function close() {
+      document.removeEventListener('keydown', escHandler);
+      overlay.style.animation = 'fadeOut 0.3s ease-in-out';
+      setTimeout(() => {
+        if (document.body.contains(overlay)) document.body.removeChild(overlay);
+      }, 300);
+    }
+
+    closeBtn.addEventListener('click', close);
+    overlay.addEventListener('click', e => {
+      if (e.target === overlay) close();
+    });
+    document.addEventListener('keydown', escHandler);
+
+    popup.appendChild(closeBtn);
+    popup.appendChild(img);
+    overlay.appendChild(popup);
+    document.body.appendChild(overlay);
+  }
+
+  function jfInitLabReportButton() {
+    if (document.querySelector('.promo-floating-btn')) return;
+    jfAddLabReportStyles();
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'promo-floating-btn';
+    btn.setAttribute('aria-label', 'تقرير فحص المنتج');
+    btn.textContent = '✅';
+    btn.style.cssText = 'position: fixed; bottom: 20px; left: 20px; width: 60px; height: 60px; border-radius: 50%; background: linear-gradient(135deg, #ff6b6b, #ff8e8e); border: none; color: white; font-size: 24px; cursor: pointer; box-shadow: 0 4px 15px rgba(255, 107, 107, 0.3); z-index: 1000; transition: all 0.3s ease; animation: pulse 2s infinite;';
+    btn.addEventListener('mouseenter', () => {
+      btn.style.transform = 'scale(1.1)';
+      btn.style.boxShadow = '0 6px 20px rgba(255, 107, 107, 0.4)';
+    });
+    btn.addEventListener('mouseleave', () => {
+      btn.style.transform = 'scale(1)';
+      btn.style.boxShadow = '0 4px 15px rgba(255, 107, 107, 0.3)';
+    });
+    btn.addEventListener('click', jfShowLabReport);
+    document.body.appendChild(btn);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', jfInitLabReportButton, { once: true });
+  } else {
+    jfInitLabReportButton();
+  }
+})();
