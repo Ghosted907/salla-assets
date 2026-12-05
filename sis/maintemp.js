@@ -864,3 +864,81 @@ Salla.onReady(function () {
     jfInitFooterContacts();
   }
 })();
+
+/* OpenAI Ads (ChatGPT) Measurement Pixel: loads on every page, sends order_created on purchase. */
+(function (w, d, s, u) {
+  if (w.oaiq) return;
+  var q = function () {
+    q.q.push(arguments);
+  };
+  q.q = [];
+  w.oaiq = q;
+  var js = d.createElement(s);
+  js.async = true;
+  js.src = u;
+  var f = d.getElementsByTagName(s)[0];
+  f.parentNode.insertBefore(js, f);
+})(window, document, 'script', 'https://bzrcdn.openai.com/sdk/oaiq.min.js');
+
+oaiq('init', {
+  pixelId: 'BVtp8FLKH7QPVkbjxKwMwm'
+});
+
+(() => {
+  const PURCHASE_EVENTS = /^(purchase|order completed)$/i;
+  const sentOrders = {};
+
+  function jfToNumber(value) {
+    if (value === null || value === undefined || value === '') return null;
+    const n = parseFloat(String(value).replace(/[^\d.]/g, ''));
+    return isNaN(n) ? null : n;
+  }
+
+  function jfOrderItems(entry, ecommerce, purchase) {
+    const items = purchase.products || ecommerce.items || ecommerce.products || entry.products || [];
+    if (!Array.isArray(items)) return [];
+    return items.slice(0, 50).map(item => {
+      const id = String(item.id || item.item_id || item.product_id || item.sku || '');
+      if (!id) return null;
+      const content = { id, content_type: 'product', quantity: parseInt(item.quantity, 10) || 1 };
+      const name = item.name || item.item_name;
+      if (name) content.name = String(name);
+      return content;
+    }).filter(Boolean);
+  }
+
+  function jfSendOpenAIPurchase(entry) {
+    try {
+      if (!entry || typeof entry !== 'object' || !PURCHASE_EVENTS.test(String(entry.event || ''))) return;
+      const ecommerce = entry.ecommerce || {};
+      const purchase = ecommerce.purchase || {};
+      const action = purchase.actionField || {};
+      const orderId = action.id || ecommerce.transaction_id || entry.transaction_id || entry.order_id || (entry.order && entry.order.id) || null;
+      const value = jfToNumber(action.revenue ?? ecommerce.value ?? entry.total ?? entry.value ?? entry.revenue);
+      const key = orderId ? String(orderId) : 'v' + value;
+      if (sentOrders[key]) return;
+      sentOrders[key] = true;
+
+      const data = { type: 'contents' };
+      if (value !== null) {
+        data.amount = Math.round(value * 100);
+        data.currency = ecommerce.currencyCode || ecommerce.currency || entry.currency || 'SAR';
+      }
+      const contents = jfOrderItems(entry, ecommerce, purchase);
+      if (contents.length) data.contents = contents;
+
+      if (orderId) window.oaiq('measure', 'order_created', data, { event_id: 'order_' + orderId });
+      else window.oaiq('measure', 'order_created', data);
+    } catch (err) {
+      console.warn('[jf-openai] purchase tracking error', err);
+    }
+  }
+
+  window.dataLayer = window.dataLayer || [];
+  window.dataLayer.forEach(jfSendOpenAIPurchase);
+  const originalPush = window.dataLayer.push;
+  window.dataLayer.push = function () {
+    for (let i = 0; i < arguments.length; i++) jfSendOpenAIPurchase(arguments[i]);
+    return originalPush.apply(this, arguments);
+  };
+})();
