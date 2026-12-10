@@ -1,3 +1,69 @@
+/* Storewide restock and delivery discount announcement. */
+(() => {
+  const NOTICE_TEXT = 'في حال نفاد أي منتج، اضغطي على زر «أعلمني عند التوفر» ليصلك تنبيه أول ما يتوفر من جديد، وخصم رسوم التوصيل بكود (may25) مستمر معكم حتى نفاد الدفعة القادمة 🍃💕';
+  const css = `
+    #jf-stock-announcement {
+      box-sizing: border-box;
+      flex: 0 0 auto;
+      width: 100%;
+      margin: 0;
+      padding: 12px 20px;
+      border-bottom: 1px solid #b99c6d;
+      background: #6d5021;
+      color: #fff;
+      direction: rtl;
+      text-align: center;
+    }
+    #jf-stock-announcement .jf-stock-announcement-text {
+      max-width: 1180px;
+      margin: 0 auto;
+      color: inherit;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.9;
+      white-space: normal;
+      overflow-wrap: break-word;
+    }
+    @media (max-width: 640px) {
+      #jf-stock-announcement { padding: 10px 16px; }
+      #jf-stock-announcement .jf-stock-announcement-text { font-size: 13px; }
+    }
+  `;
+
+  function jfMountStockAnnouncement(attempt = 0) {
+    if (document.getElementById('jf-stock-announcement')) return;
+    const header = document.querySelector('header.store-header');
+    if (!header) {
+      if (attempt < 20) setTimeout(() => jfMountStockAnnouncement(attempt + 1), 300);
+      return;
+    }
+
+    if (!document.getElementById('jf-stock-announcement-style')) {
+      const style = document.createElement('style');
+      style.id = 'jf-stock-announcement-style';
+      style.textContent = css;
+      document.head.appendChild(style);
+    }
+
+    const announcement = document.createElement('section');
+    announcement.id = 'jf-stock-announcement';
+    announcement.lang = 'ar';
+    announcement.setAttribute('aria-label', 'إعلان المتجر');
+    const text = document.createElement('p');
+    text.className = 'jf-stock-announcement-text';
+    text.textContent = NOTICE_TEXT;
+    announcement.appendChild(text);
+    header.insertAdjacentElement('beforebegin', announcement);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => jfMountStockAnnouncement(), { once: true });
+  } else {
+    jfMountStockAnnouncement();
+  }
+})();
+
 /* Selected TikTok videos: mobile-first, homepage only. */
 (() => {
   const VIDEOS = [
