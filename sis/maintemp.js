@@ -161,7 +161,9 @@
         <button type="button" class="jf-tiktok-arrow" data-rail-next aria-label="المقطع التالي">‹</button>
       </div>
     `;
-    const anchor = main.querySelector('[data-testid="store-home-fixed-products"]');
+    // Keep the first two native product sections together before TikTok and reviews.
+    const productSections = main.querySelectorAll('[data-testid="store-home-fixed-products"]');
+    const anchor = productSections[1] || productSections[0];
     if (anchor) anchor.insertAdjacentElement('afterend', section);
     else main.appendChild(section);
 
